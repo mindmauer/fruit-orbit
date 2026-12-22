@@ -42,8 +42,8 @@ function setupOrbit() {
   const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'});
   renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));
   renderer.outputColorSpace=T.SRGBColorSpace;
-  renderer.toneMapping=T.AgXToneMapping;
-  renderer.toneMappingExposure=1.28;
+  renderer.toneMapping=T.NeutralToneMapping;
+  renderer.toneMappingExposure=1.06;
   renderer.setClearColor(0x100b1d,0);
   viewport.append(renderer.domElement);
   viewport.tabIndex=0;
@@ -51,14 +51,14 @@ function setupOrbit() {
   renderer.domElement.setAttribute('aria-hidden','true');
 
   const scene=new T.Scene();
-  scene.add(new T.HemisphereLight(0xffeedc,0xa991c1,2.05));
-  const light=new T.DirectionalLight(0xffe3ba,3.5);
+  scene.add(new T.HemisphereLight(0xfff1dc,0x977fa9,1.18));
+  const light=new T.DirectionalLight(0xffead6,2.85);
   light.position.set(-3.5,4.4,4.0);
   scene.add(light);
-  const rim=new T.DirectionalLight(0xc19eff,2.6);
+  const rim=new T.DirectionalLight(0xc19eff,1.75);
   rim.position.set(3,2.9,-4.8);
   scene.add(rim);
-  const fill=new T.DirectionalLight(0xffc7aa,.9);
+  const fill=new T.DirectionalLight(0xffc7aa,.57);
   fill.position.set(-.2,-3,1);
   scene.add(fill);
 
@@ -166,6 +166,12 @@ function setupOrbit() {
   let transition=null;
   let visibleOrbits=0;
   let labelTimer;
+  let frontPhoto=true;
+  const orbitHint='Свайп или прокрутка вращают корзину';
+  function showPhoto(show) {
+    frontPhoto=show;
+    stage.classList.toggle('photo-front',show);
+  }
   const startPosition=V(0,0,0);
   const distanceVector=V(0,0,0);
   const idle=ms=>!interacting&&ms-lastInteraction>1250;
@@ -174,10 +180,11 @@ function setupOrbit() {
 
   function toggle() {
     expanded=!expanded;
+    showPhoto(false);
     clearTimeout(labelTimer);
     label.hidden=true;
     refreshButton();
-    gesture.textContent=expanded?'Ведите пальцем для вращения · Нажмите на фрукт':'Поверните корзину пальцем · Нажмите, чтобы открыть';
+    gesture.textContent=expanded?'Свайп или прокрутка вращают сцену · Нажмите на фрукт':orbitHint;
     transition={at:performance.now(),duration:reduced.matches?1:expanded?955:765,
       from:orbitFruit.map(f=>({p:f.mesh.position.clone(),q:f.mesh.quaternion.clone()})),
       retained:retained.map(f=>f.scale.x),camera:camera.position.distanceTo(controls.target),alpha:visibleOrbits};
@@ -244,6 +251,7 @@ function setupOrbit() {
   }
 
   function zoomBy(factor) {
+    showPhoto(false);
     distanceVector.copy(camera.position).sub(controls.target);
     const distance=T.MathUtils.clamp(distanceVector.length()*factor,2.55,15.9);
     camera.position.copy(controls.target).addScaledVector(distanceVector.normalize(),distance);
@@ -257,20 +265,36 @@ function setupOrbit() {
     controls.target.copy(focus);
     controls.update();
     lastInteraction=performance.now();
+    if(!expanded) showPhoto(true);
   });
+
+  function rotate(yaw,pitch) {
+    showPhoto(false);
+    const view=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
+    view.theta+=yaw;
+    view.phi=T.MathUtils.clamp(view.phi+pitch,controls.minPolarAngle,controls.maxPolarAngle);
+    camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(view));
+    controls.update();
+    lastInteraction=performance.now();
+  }
+  viewport.addEventListener('wheel',e=>{
+    if(e.ctrlKey||e.metaKey) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    const scale=e.deltaMode===1?15:e.deltaMode===2?130:1;
+    const dx=T.MathUtils.clamp(e.deltaX*scale,-300,300);
+    const dy=T.MathUtils.clamp(e.deltaY*scale,-300,300);
+    rotate((Math.abs(dx)>1?dx:dy)*.005,Math.abs(dx)>1?dy*.005:e.shiftKey?dy*.003:0);
+  },{passive:false,capture:true});
 
   viewport.addEventListener('keydown',e=>{
     const turns={ArrowLeft:-1,ArrowRight:1,ArrowUp:-1,ArrowDown:1};
     if(e.key==='Enter'||e.key===' '){ e.preventDefault();toggle();return; }
     if(!(e.key in turns)) return;
     e.preventDefault();
-    const view=new T.Spherical().setFromVector3(camera.position.clone().sub(controls.target));
-    if(e.key==='ArrowLeft'||e.key==='ArrowRight') view.theta+=turns[e.key]*.18;
-    else view.phi+=turns[e.key]*.18;
-    view.makeSafe();
-    camera.position.copy(controls.target).add(new T.Vector3().setFromSpherical(view));
-    controls.update();
-    lastInteraction=performance.now();
+    const turn=turns[e.key]*.18;
+    const horizontal=e.key==='ArrowLeft'||e.key==='ArrowRight';
+    rotate(horizontal?turn:0,horizontal?0:turn);
   });
 
   const ray=new T.Raycaster(), pointer=new T.Vector2();
@@ -281,12 +305,20 @@ function setupOrbit() {
     pointers.add(e.pointerId);
     tap=pointers.size===1&&e.button===0?{x:e.clientX,y:e.clientY,id:e.pointerId}:null;
   });
+  viewport.addEventListener('pointermove',e=>{
+    if (pointers.size>1||tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>7) showPhoto(false);
+  });
   viewport.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);tap=null;});
   viewport.addEventListener('pointerup',e=>{
     pointers.delete(e.pointerId);
     const start=tap;
     tap=null;
     if(!start||start.id!==e.pointerId||Math.hypot(e.clientX-start.x,e.clientY-start.y)>9) return;
+    if(frontPhoto){
+      const photo=poster.getBoundingClientRect();
+      if(e.clientX>=photo.left&&e.clientX<=photo.right&&e.clientY>=photo.top&&e.clientY<=photo.bottom) toggle();
+      return;
+    }
     const rect=viewport.getBoundingClientRect();
     pointer.set((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1);
     ray.setFromCamera(pointer,camera);
@@ -304,14 +336,16 @@ function setupOrbit() {
   renderer.domElement.addEventListener('webglcontextlost',e=>{
     e.preventDefault();
     renderer.setAnimationLoop(null);
+    stage.classList.remove('ready','photo-front');
     button.removeEventListener('click',toggle);
     useFallback();
   },{once:true});
 
   render(performance.now());
-  poster.hidden=true;
+  stage.classList.add('ready');
+  showPhoto(true);
   zoom.hidden=false;
-  gesture.textContent='Поверните корзину пальцем · Нажмите, чтобы открыть';
+  gesture.textContent=orbitHint;
   stage.dataset.ready='true';
   renderer.setAnimationLoop(render);
 }

@@ -59,3 +59,8 @@ details p{font-size:.83rem}
 }
 @media(max-width:460px){h1 br{display:block}.mode{display:none}.zoom{right:0}.zoom button{width:39px;height:39px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;transition:none!important}}
+.stage.ready .poster{opacity:0;z-index:1;transition:opacity .22s ease}
+.stage.ready.photo-front .poster{opacity:1}
+.stage.ready.photo-front .viewport canvas{opacity:0}
+.viewport canvas{transition:opacity .22s ease}
+.zoom,.object-label,.gesture{z-index:2}
