@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#100d1e">
+  <meta name="description" content="Посмотрите, что внутри подарочной корзины. Запустите фруктовую орбиту и рассмотрите её со всех сторон.">
+  <title>Фруктовая орбита · Подарочные корзины</title>
+  <link rel="icon" href="./media/basket.webp">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+</head>
+<body>
+  <main class="experience">
+    <header class="top">
+      <a class="brand" href="./"><span class="mark" aria-hidden="true"></span> Подарочные корзины</a>
+      <span class="mode" id="mode">Интерактивная модель</span>
+    </header>
+    <section class="intro" aria-labelledby="title">
+      <h1 id="title">Фруктовая<br><em>орбита</em></h1>
+      <p>Откройте корзину и посмотрите, как её фрукты разлетаются по орбитам.</p>
+    </section>
+    <section class="stage" id="stage" aria-label="Интерактивная фруктовая корзина">
+      <div class="nebula" aria-hidden="true"></div>
+      <div class="sky" aria-hidden="true"></div>
+      <img id="poster" class="poster" src="./media/basket.webp" alt="Белая плетёная корзина со свежими фруктами и фиолетовым бантом" fetchpriority="high">
+      <div id="viewport" class="viewport" aria-label="3D-корзина. Стрелки вращают модель. Enter открывает или собирает корзину."></div>
+      <div class="zoom" id="zoom" hidden>
+        <button id="zoom-in" type="button" aria-label="Приблизить">+</button>
+        <button id="zoom-out" type="button" aria-label="Отдалить">−</button>
+        <button id="reset" type="button" aria-label="Вернуть исходный ракурс">↺</button>
+      </div>
+      <div id="object-label" class="object-label" role="status" hidden></div>
+      <p id="gesture" class="gesture">Загрузка 3D-модели…</p>
+      <noscript><p class="gesture">Интерактивная модель требует JavaScript.</p></noscript>
+    </section>
+    <section class="actions" aria-label="Управление корзиной">
+      <button id="toggle" type="button" class="launch" aria-pressed="false"><span aria-hidden="true">✦</span><span id="action">Открыть корзину</span></button>
+      <details id="ingredients">
+        <summary>Что внутри</summary>
+        <ul>
+          <li>Ананас</li><li>Бананы</li><li>Светлый виноград</li><li>Тёмный виноград</li><li>Яблоки</li><li>Мандарины</li><li>Киви</li><li>Манго</li><li>Гранат</li>
+        </ul>
+        <p>На модели показан пример наполнения.</p>
+      </details>
+    </section>
+  </main>
+  <script type="module" src="./orbit.js"></script>
+</body>
+</html>
